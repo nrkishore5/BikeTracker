@@ -76,16 +76,24 @@ public class MainActivity extends Activity {
         String js = "window.onFixes&&onFixes(" + fixes + ")";
         runOnUiThread(() -> web.evaluateJavascript(js, null));
     }
+    private void say(String text) { android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show(); }
     /** Ride fixes come from the service; otherwise the screen listens itself. */
     private void listen() {
         if (!ready) return;
         LocationManager lm = getSystemService(LocationManager.class);
         lm.removeUpdates(idle);
         RideService.attach(this::send);
-        if (!canLocate()) return;
-        if (riding) startForegroundService(new Intent(this, RideService.class));
-        else if (lm.getAllProviders().contains(LocationManager.GPS_PROVIDER))
-            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000, 0, idle);
+        boolean coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        if (!canLocate() && !coarse) { say("Location permission is off. Allow it in App info, Permissions."); return; }
+        if (Build.VERSION.SDK_INT >= 28 && !lm.isLocationEnabled()) { say("Phone location is off. Turn it on."); return; }
+        if (riding && canLocate()) { startForegroundService(new Intent(this, RideService.class)); return; }
+        for (String provider : new String[]{LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER}) {
+            if (!lm.getAllProviders().contains(provider)) continue;
+            if (provider.equals(LocationManager.GPS_PROVIDER) && !canLocate()) continue;
+            Location known = lm.getLastKnownLocation(provider);
+            if (known != null) send(new JSONArray().put(RideService.toFix(known)));
+            lm.requestLocationUpdates(provider, 2000, 0, idle);
+        }
     }
     @Override protected void onResume() { super.onResume(); listen(); }
     @Override protected void onPause() {

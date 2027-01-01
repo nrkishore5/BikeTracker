@@ -2,6 +2,6 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.payanam.app'
     compileSdk 35
-    defaultConfig { applicationId 'com.payanam.app'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+    defaultConfig { applicationId 'com.payanam.app'; minSdk 26; targetSdk 34; versionCode 3; versionName '1.2' }
 }
 dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
